@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#38bdf8" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ملاك كلاس" />
+  <title>ملاك كلاس — تأسيس الإنجليزية للأطفال</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #fffbf2 0%, #eff8ff 50%, #f5f3ff 100%);
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .en-font {
+      font-family: 'Fredoka', 'Comic Sans MS', system-ui, sans-serif;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .pop-card {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    }
+    .pop-card:hover {
+      transform: translateY(-3px);
+    }
+    .pop-card:active {
+      transform: scale(0.95);
+    }
+    @keyframes speakingPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    .speaking-pulse {
+      animation: speakingPulse 0.65s ease-in-out infinite;
+    }
+    canvas#hwCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-10">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-sky-100 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <button id="backBtn" type="button" class="hidden w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition">
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+        <!-- Secret Long-Press on Logo for Teacher Mode (No hint shown to kids) -->
+        <div id="brandLogo" class="flex items-center gap-2 select-none cursor-pointer">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center text-white text-xl shadow">
+            🌈
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 id="headerTitle" class="text-lg sm:text-xl font-black text-slate-900 leading-tight">ملاك كلاس</h1>
+              <span id="teacherDot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            </div>
+            <button id="studentBadgeBtn" type="button" class="text-xs font-bold text-sky-700 hover:underline flex items-center gap-1">
+              <span id="studentNameLabel">اضغط لكتابة اسم الطالب</span>
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Speed Toggle -->
+        <button id="speedBtn" type="button" class="px-3 py-1.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-sky-800 text-xs font-extrabold transition">
+          <span id="speedLabel">🐢 بطيء</span>
+        </button>
+        <!-- Stars Counter -->
+        <div class="flex items-center gap-1 px-3 py-1.5 rounded-2xl bg-amber-50 border-2 border-amber-300">
+          <span class="text-base">⭐</span>
+          <span id="starsCounter" class="font-black text-amber-800 text-sm en-font">0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App View -->
+  <main id="appRoot" class="max-w-4xl mx-auto px-4 py-5"></main>
+
+  <!-- Single Flashcard Modal (3-Button Phonics for Week 1 + Focus Mode for Week 2) -->
+  <div id="flashcardModal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="flashcardBox" class="bg-white rounded-[32px] max-w-md w-full p-5 sm:p-6 shadow-2xl border-4 border-sky-300 relative max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <span id="fcCounter" class="px-3 py-1 rounded-xl bg-sky-100 text-sky-800 text-xs font-black">بطاقة 1 من 7</span>
+        <button id="closeFcBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="fcArtContainer" class="rounded-3xl bg-sky-50 p-5 text-center space-y-2 mb-4">
+        <div id="fcImageWrap" class="w-28 h-28 mx-auto flex items-center justify-center"></div>
+        <div id="fcTitleEn" class="en-font text-5xl font-bold text-slate-900">A a</div>
+        <div id="fcSubEn" class="en-font text-2xl font-bold text-orange-600">Apple</div>
+        <div id="fcMeaningAr" class="text-lg font-extrabold text-slate-600">تفاحة (آبل)</div>
+      </div>
+
+      <!-- Buttons Area (3 Buttons for Letters, 1 Big Button for Words) -->
+      <div id="fcButtonsArea" class="space-y-2.5 mb-4"></div>
+
+      <!-- Prev / Next -->
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+        <button id="fcPrevBtn" type="button" class="px-4 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm transition disabled:opacity-40">
+          السابق
+        </button>
+        <button id="fcNextBtn" type="button" class="px-5 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition disabled:opacity-40">
+          التالي ⬅️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN / Student Name / Certificate Modal -->
+  <div id="dialogOverlay" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="dialogContent" class="bg-white rounded-[30px] max-w-md w-full p-6 shadow-2xl border-4 border-amber-300 relative max-h-[92vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-bold">
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CURRICULUM DATA (Deep Week 1 + Week 2, Arabic child's daily environment)
+    // =========================================================================
+    const CARD_PALETTES = [
+      { bg: "bg-rose-50", border: "border-rose-300", accent: "text-rose-600", badge: "bg-rose-500" },
+      { bg: "bg-sky-50", border: "border-sky-300", accent: "text-sky-600", badge: "bg-sky-500" },
+      { bg: "bg-amber-50", border: "border-amber-300", accent: "text-amber-600", badge: "bg-amber-500" },
+      { bg: "bg-emerald-50", border: "border-emerald-300", accent: "text-emerald-600", badge: "bg-emerald-500" },
+      { bg: "bg-violet-50", border: "border-violet-300", accent: "text-violet-600", badge: "bg-violet-500" },
+      { bg: "bg-orange-50", border: "border-orange-300", accent: "text-orange-600", badge: "bg-orange-500" }
+    ];
+
+    const TRACKS = [
+      {
+        id: "track_1",
+        titleAr: "الأسبوع ١: حروف البداية",
+        descAr: "الحروف الإنجليزية بأصواتها الحقيقية وكلمات من البيت + واجب سبورة الكتابة",
+        emoji: "🌟",
+        gradient: "from-orange-400 to-rose-500",
+        pin: null,
+        isLetterTrack: true,
+        lessons: [
+          {
+            id: "t1_l1",
+            titleAr: "اليوم ١: حروف (A – G)",
+            subtitleAr: "٧ حروف بأصواتها وكلمات من المائدة والبيت",
+            items: [
+              { id: "a", titleEn: "A a", subEn: "Apple", ar: "تفاحة", pron: "آبل", emoji: "🍎", phSym: "/æ/", phAr: "أَ", phTts: "aah" },
+              { id: "b", titleEn: "B b", subEn: "Bed", ar: "سرير", pron: "بيد", emoji: "🛏️", phSym: "/b/", phAr: "بْ", phTts: "buh" },
+              { id: "c", titleEn: "C c", subEn: "Cup", ar: "كوب", pron: "كاب", emoji: "🥤", phSym: "/k/", phAr: "كْ", phTts: "kuh" },
+              { id: "d", titleEn: "D d", subEn: "Door", ar: "باب", pron: "دور", emoji: "🚪", phSym: "/d/", phAr: "دْ", phTts: "duh" },
+              { id: "e", titleEn: "E e", subEn: "Egg", ar: "بيضة", pron: "إيغ", emoji: "🥚", phSym: "/e/", phAr: "إِ", phTts: "eh" },
+              { id: "f", titleEn: "F f", subEn: "Food", ar: "طعام", pron: "فود", emoji: "🍽️", phSym: "/f/", phAr: "فْ", phTts: "fff" },
+              { id: "g", titleEn: "G g", subEn: "Glass", ar: "كأس زجاج", pron: "غلاس", emoji: "🥛", phSym: "/g/", phAr: "غْ / جْ", phTts: "guh" }
+            ],
+            dailyWord: { en: "Hello!", ar: "مرحباً", pron: "هيلّو", emoji: "👋" },
+            dailySentence: { en: "Good morning!", ar: "صباح الخير!", pron: "غود مورنينغ", emoji: "☀️", tip: "شجعوا الطفل يقول Good morning! لأمه وأبيه كل صباح." }
+          },
+          {
+            id: "t1_l2",
+            titleAr: "اليوم ٢: حروف (H – N)",
+            subtitleAr: "٧ حروف جديدة من محيط الطفل اليومي",
+            items: [
+              { id: "h", titleEn: "H h", subEn: "Home", ar: "بيت", pron: "هوم", emoji: "🏠", phSym: "/h/", phAr: "هـْ", phTts: "huh" },
+              { id: "i", titleEn: "I i", subEn: "Ice", ar: "ثلج", pron: "آيس", emoji: "🧊", phSym: "/ɪ/", phAr: "إي", phTts: "ih" },
+              { id: "j", titleEn: "J j", subEn: "Juice", ar: "عصير", pron: "جوس", emoji: "🧃", phSym: "/dʒ/", phAr: "جْ", phTts: "juh" },
+              { id: "k", titleEn: "K k", subEn: "Key", ar: "مفتاح", pron: "كي", emoji: "🔑", phSym: "/k/", phAr: "كْ", phTts: "kuh" },
+              { id: "l", titleEn: "L l", subEn: "Lamp", ar: "مصباح", pron: "لامب", emoji: "💡", phSym: "/l/", phAr: "لْ", phTts: "lll" },
+              { id: "m", titleEn: "M m", subEn: "Milk", ar: "حليب", pron: "ميلك", emoji: "🥛", phSym: "/m/", phAr: "مْ", phTts: "mmm" },
+              { id: "n", titleEn: "N n", subEn: "Nose", ar: "أنف", pron: "نوز", emoji: "👃", phSym: "/n/", phAr: "نْ", phTts: "nnn" }
+            ],
+            dailyWord: { en: "Water", ar: "ماء", pron: "ووتر", emoji: "💧" },
+            dailySentence: { en: "Water, please.", ar: "ماء من فضلك.", pron: "ووتر بليز", emoji: "🥤", tip: "عند طلب الماء في البيت، يردد الطفل Water, please." }
+          },
+          {
+            id: "t1_l3",
+            titleAr: "اليوم ٣: حروف (O – T)",
+            subtitleAr: "٦ حروف مع أشياء نستخدمها يومياً",
+            items: [
+              { id: "o", titleEn: "O o", subEn: "Orange", ar: "برتقالة", pron: "أورنج", emoji: "🍊", phSym: "/ɒ/", phAr: "أُ", phTts: "aw" },
+              { id: "p", titleEn: "P p", subEn: "Phone", ar: "جوال", pron: "فون", emoji: "📱", phSym: "/p/", phAr: "پْ", phTts: "puh" },
+              { id: "q", titleEn: "Q q", subEn: "Quiet", ar: "هدوء", pron: "كوايت", emoji: "🤫", phSym: "/kw/", phAr: "كْو", phTts: "kwuh" },
+              { id: "r", titleEn: "R r", subEn: "Room", ar: "غرفة", pron: "روم", emoji: "🛋️", phSym: "/r/", phAr: "رْ", phTts: "rrr" },
+              { id: "s", titleEn: "S s", subEn: "Spoon", ar: "ملعقة", pron: "سبون", emoji: "🥄", phSym: "/s/", phAr: "سْ", phTts: "sss" },
+              { id: "t", titleEn: "T t", subEn: "Table", ar: "طاولة", pron: "تيبل", emoji: "🪑", phSym: "/t/", phAr: "تْ", phTts: "tuh" }
+            ],
+            dailyWord: { en: "Happy", ar: "سعيد", pron: "هابي", emoji: "😊" },
+            dailySentence: { en: "I am happy!", ar: "أنا سعيد!", pron: "آي آم هابي", emoji: "🥳", tip: "اسألوا الطفل: How are you? ليرد بفرح: I am happy!" }
+          },
+          {
+            id: "t1_l4",
+            titleAr: "اليوم ٤: حروف (U – Z)",
+            subtitleAr: "آخر ٦ حروف مع أجمل جملة شكر للأهل",
+            items: [
+              { id: "u", titleEn: "U u", subEn: "Up", ar: "فوق", pron: "أب", emoji: "⬆️", phSym: "/ʌ/", phAr: "أَ", phTts: "uh" },
+              { id: "v", titleEn: "V v", subEn: "Van", ar: "سيارة / فان", pron: "فان", emoji: "🚐", phSym: "/v/", phAr: "ڤْ", phTts: "vvv" },
+              { id: "w", titleEn: "W w", subEn: "Water", ar: "ماء", pron: "ووتر", emoji: "💧", phSym: "/w/", phAr: "وْ", phTts: "wuh" },
+              { id: "x", titleEn: "X x", subEn: "Box", ar: "صندوق", pron: "بوكس", emoji: "📦", phSym: "/ks/", phAr: "كْس", phTts: "ks" },
+              { id: "y", titleEn: "Y y", subEn: "Yellow", ar: "أصفر", pron: "يلو", emoji: "💛", phSym: "/j/", phAr: "يْ", phTts: "yuh" },
+              { id: "z", titleEn: "Z z", subEn: "Zero", ar: "صفر", pron: "زيرو", emoji: "0️⃣", phSym: "/z/", phAr: "زْ", phTts: "zzz" }
+            ],
+            dailyWord: { en: "Thank you", ar: "شكراً لك", pron: "ثانك يو", emoji: "🙏" },
+            dailySentence: { en: "Thank you, Mom!", ar: "شكراً يا أمي!", pron: "ثانك يو مام", emoji: "❤️", tip: "يقولها الطفل لوالدته أو والده بعد أي مساعدة أو وجبة." }
+          }
+        ]
+      },
+      {
+        id: "track_2",
+        titleAr: "الأسبوع ٢: محيطي اليومي",
+        descAr: "الأهل، الغرفة، الطعام والشراب، والألوان + اختبارات متنوعة وواجب منزلي",
+        emoji: "🏠",
+        gradient: "from-sky-500 to-indigo-600",
+        pin: "2222",
+        isLetterTrack: false,
+        lessons: [
+          {
+            id: "t2_l1",
+            titleAr: "اليوم ١: أهلي في البيت",
+            subtitleAr: "أسماء أفراد الأسرة القريبة",
+            items: [
+              { id: "mom", titleEn: "Mom", subEn: "", ar: "أمي", pron: "مام", emoji: "👩" },
+              { id: "dad", titleEn: "Dad", subEn: "", ar: "أبي", pron: "داد", emoji: "👨" },
+              { id: "bro", titleEn: "Brother", subEn: "", ar: "أخي", pron: "براذر", emoji: "👦" },
+              { id: "sis", titleEn: "Sister", subEn: "", ar: "أختي", pron: "سيستر", emoji: "👧" },
+              { id: "baby", titleEn: "Baby", subEn: "", ar: "طفل رضيع", pron: "بيبي", emoji: "👶" }
+            ],
+            dailyWord: { en: "Family", ar: "عائلة", pron: "فاميلي", emoji: "👨‍👩‍👧‍👦" },
+            dailySentence: { en: "I love my mom.", ar: "أنا أحب أمي.", pron: "آي لوف ماي مام", emoji: "💖", tip: "يشير الطفل لأمه وأبيه ويقول: I love my mom / dad." }
+          },
+          {
+            id: "t2_l2",
+            titleAr: "اليوم ٢: أغراضي وغرفتي",
+            subtitleAr: "الأشياء التي يلمسها الطفل كل يوم",
+            items: [
+              { id: "bed", titleEn: "Bed", subEn: "", ar: "سرير", pron: "بيد", emoji: "🛏️" },
+              { id: "door", titleEn: "Door", subEn: "", ar: "باب", pron: "دور", emoji: "🚪" },
+              { id: "chair", titleEn: "Chair", subEn: "", ar: "كرسي", pron: "تشير", emoji: "🪑" },
+              { id: "bag", titleEn: "Bag", subEn: "", ar: "حقيبة", pron: "باغ", emoji: "🎒" },
+              { id: "book", titleEn: "Book", subEn: "", ar: "كتاب", pron: "بوك", emoji: "📖" }
+            ],
+            dailyWord: { en: "Open", ar: "افتح", pron: "أوبن", emoji: "🔓" },
+            dailySentence: { en: "Open the door, please.", ar: "افتح الباب من فضلك.", pron: "أوبن ذا دور بليز", emoji: "🚪", tip: "يلعب الأهل مع الطفل لعبة الإشارة لأغراض الغرفة ونطق اسمها." }
+          },
+          {
+            id: "t2_l3",
+            titleAr: "اليوم ٣: الأكل والشرب اليومي",
+            subtitleAr: "كلمات المائدة والوجبات اليومية",
+            items: [
+              { id: "water", titleEn: "Water", subEn: "", ar: "ماء", pron: "ووتر", emoji: "💧" },
+              { id: "milk", titleEn: "Milk", subEn: "", ar: "حليب", pron: "ميلك", emoji: "🥛" },
+              { id: "bread", titleEn: "Bread", subEn: "", ar: "خبز", pron: "بريد", emoji: "🍞" },
+              { id: "rice", titleEn: "Rice", subEn: "", ar: "أرز", pron: "رايس", emoji: "🍚" },
+              { id: "dates", titleEn: "Dates", subEn: "", ar: "تمر", pron: "ديتس", emoji: "🌴" }
+            ],
+            dailyWord: { en: "Food", ar: "طعام", pron: "فود", emoji: "🍽️" },
+            dailySentence: { en: "I want milk, please.", ar: "أريد حليباً من فضلك.", pron: "آي وونت ميلك بليز", emoji: "🥛", tip: "وقت الفطور أو الغداء، ينطق الطفل ما يريده بالإنجليزية." }
+          },
+          {
+            id: "t2_l4",
+            titleAr: "اليوم ٤: الألوان من حولنا",
+            subtitleAr: "الألوان الأساسية في الملابس والألعاب",
+            items: [
+              { id: "red", titleEn: "Red", subEn: "", ar: "أحمر", pron: "ريد", emoji: "🔴" },
+              { id: "blue", titleEn: "Blue", subEn: "", ar: "أزرق", pron: "بلو", emoji: "🔵" },
+              { id: "yellow", titleEn: "Yellow", subEn: "", ar: "أصفر", pron: "يلو", emoji: "🟡" },
+              { id: "green", titleEn: "Green", subEn: "", ar: "أخضر", pron: "غرين", emoji: "🟢" },
+              { id: "white", titleEn: "White", subEn: "", ar: "أبيض", pron: "وايت", emoji: "⚪" }
+            ],
+            dailyWord: { en: "Color", ar: "لون", pron: "كولر", emoji: "🎨" },
+            dailySentence: { en: "I like blue.", ar: "أنا أحب اللون الأزرق.", pron: "آي لايك بلو", emoji: "💙", tip: "تحدي في البيت: أحضر لي شيئاً لونه Red!" }
+          }
+        ]
+      },
+      {
+        id: "track_3",
+        titleAr: "الأسبوع ٣: انطلاقي والتعبير",
+        descAr: "المشاعر، الأفعال اليومية، الأرقام ١–٥، والحيوانات القريبة + واجب ١٥ سؤالاً",
+        emoji: "🚀",
+        gradient: "from-violet-500 to-fuchsia-600",
+        pin: "3333",
+        isLetterTrack: false,
+        lessons: [
+          {
+            id: "t3_l1",
+            titleAr: "اليوم ١: مشاعري واحتياجاتي",
+            subtitleAr: "كيف يعبّر الطفل عن نفسه بجملة واضحة",
+            items: [
+              { id: "happy3", titleEn: "Happy", subEn: "", ar: "سعيد", pron: "هابي", emoji: "😊" },
+              { id: "hungry", titleEn: "Hungry", subEn: "", ar: "جائع", pron: "هانغري", emoji: "😋" },
+              { id: "thirsty", titleEn: "Thirsty", subEn: "", ar: "عطشان", pron: "ثيرستي", emoji: "🥤" },
+              { id: "sleepy", titleEn: "Sleepy", subEn: "", ar: "نعسان", pron: "سليبي", emoji: "😴" },
+              { id: "tired", titleEn: "Tired", subEn: "", ar: "متعب", pron: "تايرد", emoji: "😮‍💨" }
+            ],
+            dailyWord: { en: "Hungry", ar: "جائع", pron: "هانغري", emoji: "🍽️" },
+            dailySentence: { en: "I am hungry.", ar: "أنا جائع.", pron: "آي آم هانغري", emoji: "😋", tip: "نشجع الطفل يعبر بكلمة I am hungry أو thirsty." }
+          },
+          {
+            id: "t3_l2",
+            titleAr: "اليوم ٢: أفعال يومية",
+            subtitleAr: "أفعال يفعلها الطفل من الصباح للمساء",
+            items: [
+              { id: "eat", titleEn: "Eat", subEn: "", ar: "يأكل", pron: "إيت", emoji: "🍴" },
+              { id: "drink", titleEn: "Drink", subEn: "", ar: "يشرب", pron: "درينك", emoji: "🥤" },
+              { id: "wash", titleEn: "Wash", subEn: "", ar: "يغسل", pron: "ووش", emoji: "🧼" },
+              { id: "sleep", titleEn: "Sleep", subEn: "", ar: "ينام", pron: "سليب", emoji: "🛌" },
+              { id: "play", titleEn: "Play", subEn: "", ar: "يلعب", pron: "بلاي", emoji: "⚽" }
+            ],
+            dailyWord: { en: "Wash", ar: "اغسل", pron: "ووش", emoji: "🧼" },
+            dailySentence: { en: "Wash your hands.", ar: "اغسل يديك.", pron: "ووش يور هاندز", emoji: "🫧", tip: "تُقال للطفل قبل الأكل وبعده لتصبح عادة يومية." }
+          },
+          {
+            id: "t3_l3",
+            titleAr: "اليوم ٣: الأرقام (1 – 5)",
+            subtitleAr: "عدّ الأشياء الحقيقية في اليد والغرفة",
+            items: [
+              { id: "n1", titleEn: "One", subEn: "", ar: "واحد", pron: "وان", emoji: "1️⃣" },
+              { id: "n2", titleEn: "Two", subEn: "", ar: "اثنان", pron: "تو", emoji: "2️⃣" },
+              { id: "n3", titleEn: "Three", subEn: "", ar: "ثلاثة", pron: "ثري", emoji: "3️⃣" },
+              { id: "n4", titleEn: "Four", subEn: "", ar: "أربعة", pron: "فور", emoji: "4️⃣" },
+              { id: "n5", titleEn: "Five", subEn: "", ar: "خمسة", pron: "فايف", emoji: "5️⃣" }
+            ],
+            dailyWord: { en: "Two", ar: "اثنان", pron: "تو", emoji: "✌️" },
+            dailySentence: { en: "Give me two, please.", ar: "أعطني اثنين من فضلك.", pron: "غيف مي تو بليز", emoji: "🙌", tip: "عدّ التمرات أو الألعاب مع الطفل من 1 إلى 5 يومياً." }
+          },
+          {
+            id: "t3_l4",
+            titleAr: "اليوم ٤: الحيوانات القريبة",
+            subtitleAr: "الحيوانات والطيور التي يراها الطفل في بيئتنا",
+            items: [
+              { id: "cat3", titleEn: "Cat", subEn: "", ar: "قطة", pron: "كات", emoji: "🐱" },
+              { id: "bird", titleEn: "Bird", subEn: "", ar: "عصفور", pron: "بيرد", emoji: "🐦" },
+              { id: "fish3", titleEn: "Fish", subEn: "", ar: "سمكة", pron: "فيش", emoji: "🐟" },
+              { id: "sheep", titleEn: "Sheep", subEn: "", ar: "خروف", pron: "شيب", emoji: "🐑" },
+              { id: "camel", titleEn: "Camel", subEn: "", ar: "جمل", pron: "كامل", emoji: "🐪" }
+            ],
+            dailyWord: { en: "Cat", ar: "قطة", pron: "كات", emoji: "🐱" },
+            dailySentence: { en: "Look at the cat!", ar: "انظر إلى القطة!", pron: "لوك آت ذا كات", emoji: "👀", tip: "عند رؤية عصفور أو قطة، نردد: Look at the bird!" }
+          }
+        ]
+      },
+      {
+        id: "track_4",
+        titleAr: "الأسبوع ٤: يومي وعالمي",
+        descAr: "جسمي، ملابسي، الطقس، والمدرسة والخروج + واجب ١٥ سؤالاً",
+        emoji: "🌈",
+        gradient: "from-emerald-500 to-teal-600",
+        pin: "4444",
+        isLetterTrack: false,
+        lessons: [
+          {
+            id: "t4_l1",
+            titleAr: "اليوم ١: أجزاء جسمي",
+            subtitleAr: "التعرف على الوجه واليدين بلعبة الإشارة",
+            items: [
+              { id: "eye", titleEn: "Eye", subEn: "", ar: "عين", pron: "آي", emoji: "👁️" },
+              { id: "ear", titleEn: "Ear", subEn: "", ar: "أذن", pron: "إير", emoji: "👂" },
+              { id: "mouth", titleEn: "Mouth", subEn: "", ar: "فم", pron: "ماوث", emoji: "👄" },
+              { id: "hand", titleEn: "Hand", subEn: "", ar: "يد", pron: "هاند", emoji: "✋" },
+              { id: "head", titleEn: "Head", subEn: "", ar: "رأس", pron: "هيد", emoji: "🧒" }
+            ],
+            dailyWord: { en: "Hands", ar: "يدان", pron: "هاندز", emoji: "🙌" },
+            dailySentence: { en: "Clap your hands!", ar: "صفّق بيديك!", pron: "كلاب يور هاندز", emoji: "👏", tip: "لعبة ممتعة في البيت: Touch your nose / head!" }
+          },
+          {
+            id: "t4_l2",
+            titleAr: "اليوم ٢: ملابسي اليومية",
+            subtitleAr: "ما يلبسه الطفل عند الخروج أو النوم",
+            items: [
+              { id: "shirt", titleEn: "Shirt", subEn: "", ar: "قميص", pron: "شيرت", emoji: "👕" },
+              { id: "shoes", titleEn: "Shoes", subEn: "", ar: "حذاء", pron: "شوز", emoji: "👟" },
+              { id: "socks", titleEn: "Socks", subEn: "", ar: "جوارب", pron: "سوكس", emoji: "🧦" },
+              { id: "hat", titleEn: "Hat", subEn: "", ar: "قبعة", pron: "هات", emoji: "🧢" },
+              { id: "jacket", titleEn: "Jacket", subEn: "", ar: "جاكيت", pron: "جاكيت", emoji: "🧥" }
+            ],
+            dailyWord: { en: "Shoes", ar: "حذاء", pron: "شوز", emoji: "👟" },
+            dailySentence: { en: "Put on your shoes.", ar: "البس حذاءك.", pron: "بوت أون يور شوز", emoji: "👞", tip: "قبل الخروج من البيت، نستخدم جملة Put on your shoes." }
+          },
+          {
+            id: "t4_l3",
+            titleAr: "اليوم ٣: الجو والطقس",
+            subtitleAr: "وصف الجو من النافذة كل صباح",
+            items: [
+              { id: "sun", titleEn: "Sun", subEn: "", ar: "شمس", pron: "صن", emoji: "☀️" },
+              { id: "hot", titleEn: "Hot", subEn: "", ar: "حار", pron: "هوت", emoji: "🥵" },
+              { id: "cold", titleEn: "Cold", subEn: "", ar: "بارد", pron: "كولد", emoji: "🥶" },
+              { id: "rain", titleEn: "Rain", subEn: "", ar: "مطر", pron: "رين", emoji: "🌧️" },
+              { id: "moon", titleEn: "Moon", subEn: "", ar: "قمر", pron: "مون", emoji: "🌙" }
+            ],
+            dailyWord: { en: "Sunny", ar: "مشمس", pron: "صني", emoji: "☀️" },
+            dailySentence: { en: "It is hot today.", ar: "الجو حار اليوم.", pron: "إت إز هوت توداي", emoji: "🌡️", tip: "انظروا من النافذة صباحاً واسألوا: Is it hot or cold?" }
+          },
+          {
+            id: "t4_l4",
+            titleAr: "اليوم ٤: الخروج والمدرسة",
+            subtitleAr: "كلمات السيارة والمدرسة واللعب",
+            items: [
+              { id: "car", titleEn: "Car", subEn: "", ar: "سيارة", pron: "كار", emoji: "🚗" },
+              { id: "school", titleEn: "School", subEn: "", ar: "مدرسة", pron: "سكول", emoji: "🏫" },
+              { id: "pen", titleEn: "Pen", subEn: "", ar: "قلم", pron: "بن", emoji: "✏️" },
+              { id: "ball4", titleEn: "Ball", subEn: "", ar: "كرة", pron: "بول", emoji: "⚽" },
+              { id: "park", titleEn: "Park", subEn: "", ar: "حديقة", pron: "بارك", emoji: "🌳" }
+            ],
+            dailyWord: { en: "Ready", ar: "جاهز", pron: "ريدي", emoji: "✅" },
+            dailySentence: { en: "Let's go!", ar: "هيا نذهب!", pron: "ليتس غو", emoji: "🚗", tip: "عند ركوب السيارة أو الخروج يردد الجميع بحماس: Let's go!" }
+          }
+        ]
+      }
+    ];
+
+    const TEACHER_PIN = "9999";
+    const STORAGE_KEY = "malak_class_web_v1";
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE
+    // =========================================================================
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        studentName: "",
+        stars: 0,
+        unlockedTracks: ["track_1"],
+        completedLessons: [],
+        completedHomework: [],
+        teacherMode: false
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    let store = loadSavedState();
+    let ui = {
+      view: "home", // home | track | lesson | review
+      trackId: null,
+      lessonId: null,
+      lessonTab: "learn", // learn | classQuiz | homework
+      slowSpeech: true,
+      fcIndex: null,
+      // Class quiz state
+      quizTarget: null,
+      quizOptions: [],
+      quizAnswered: false,
+      quizFeedback: "",
+      quizCorrectCount: 0,
+      // Week 1 Tracing Homework state (15 writes target with ~80% visual accuracy check)
+      hwLetterIdx: 0,
+      hwTotalWrites: 0,
+      hwTargetWrites: 15,
+      hwPenColor: "#f97316",
+      hwHasDrawn: false,
+      hwTraceMsg: "",
+      hwTraceOk: null,
+      // Week 2 Varied Homework state (15 mixed questions: listening + reading + word/sentence writing)
+      hwQuestions: [],
+      hwQIndex: 0,
+      hwScore: 0,
+      hwAnswered: false,
+      hwFeedback: "",
+      hwTypedText: "",
+      // Review challenge state
+      revIndex: 0,
+      revScore: 0,
+      revTarget: null,
+      revOptions: [],
+      revAnswered: false,
+      revFeedback: ""
+    };
+
+    // =========================================================================
+    // 3. OPENMOJI ARTWORK HELPER
+    // =========================================================================
+    function emojiToOpenMojiUrl(emoji) {
+      const points = [];
+      for (const ch of emoji) {
+        const cp = ch.codePointAt(0);
+        if (cp !== 0xFE0F) points.push(cp.toString(16).toUpperCase());
+      }
+      return `https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/618x618/${points.join("-")}.png`;
+    }
+
+    function renderArt(emoji, sizeClass = "w-16 h-16", textFallbackSize = "text-4xl") {
+      const url = emojiToOpenMojiUrl(emoji);
+      return `
+        <div class="relative inline-flex items-center justify-center ${sizeClass}">
+          <img src="${url}" alt="" class="w-full h-full object-contain"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <span style="display:none" class="items-center justify-center w-full h-full ${textFallbackSize}">${emoji}</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. PROFESSIONAL AUDIO (Vercel /api/tts Neural Voice + Fallback + SFX)
+    // =========================================================================
+    let audioCtx = null;
+    let currentAudioEl = null;
+    const audioCache = new Map();
+
+    function playTone(freq, dur = 0.13, type = "triangle") {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function sfxPop() { playTone(580, 0.07, "sine"); }
+    function sfxCorrect() {
+      playTone(523.25, 0.11, "triangle");
+      setTimeout(() => playTone(659.25, 0.11, "triangle"), 95);
+      setTimeout(() => playTone(783.99, 0.2, "triangle"), 190);
+    }
+    function sfxFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.18, "triangle"), i * 110);
+      });
+      if (typeof confetti === "function") {
+        confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+    function sfxTryAgain() { playTone(250, 0.15, "sine"); }
+
+    function setSpeakingVisual(active) {
+      const wrap = document.getElementById("fcImageWrap");
+      if (wrap) wrap.classList.toggle("speaking-pulse", active);
+    }
+
+    async function speakText(text) {
+      if (!text) return;
+      if (currentAudioEl) {
+        currentAudioEl.pause();
+        currentAudioEl = null;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+      const rateKey = ui.slowSpeech ? "slow" : "normal";
+      const cacheKey = `${rateKey}::${text}`;
+
+      // 1) Try Vercel Neural TTS endpoint (/api/tts) when deployed on Vercel
+      if (location.protocol.startsWith("http") && !location.hostname.includes("googleusercontent")) {
+        try {
+          let blobUrl = audioCache.get(cacheKey);
+          if (!blobUrl) {
+            const resp = await fetch(`/api/tts?text=${encodeURIComponent(text)}&slow=${ui.slowSpeech ? "1" : "0"}`);
+            if (resp.ok && resp.headers.get("content-type")?.includes("audio")) {
+              const blob = await resp.blob();
+              blobUrl = URL.createObjectURL(blob);
+              audioCache.set(cacheKey, blobUrl);
+            }
+          }
+          if (blobUrl) {
+            const audio = new Audio(blobUrl);
+            currentAudioEl = audio;
+            setSpeakingVisual(true);
+            audio.onended = () => setSpeakingVisual(false);
+            audio.onerror = () => { setSpeakingVisual(false); speakFallback(text); };
+            await audio.play();
+            return;
+          }
+        } catch (e) {
+          // Smoothly fall back to browser voice
+        }
+      }
+
+      // 2) Fallback: Best available browser voice (works in preview & offline)
+      speakFallback(text);
+    }
+
+    function speakFallback(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = ui.slowSpeech ? 0.72 : 0.95;
+      u.pitch = 1.06;
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => v.lang === "en-US" && /Samantha|Jenny|Aria|Google US/i.test(v.name))
+        || voices.find(v => v.lang === "en-US");
+      if (preferred) u.voice = preferred;
+      u.onstart = () => setSpeakingVisual(true);
+      u.onend = () => setSpeakingVisual(false);
+      u.onerror = () => setSpeakingVisual(false);
+      window.speechSynthesis.speak(u);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function addStars(n = 1) {
+      store.stars += n;
+      saveState();
+      document.getElementById("starsCounter").textContent = store.stars;
+    }
+
+    function getTrack(id) { return TRACKS.find(t => t.id === id); }
+    function getLesson(track, id) { return track?.lessons.find(l => l.id === id); }
+    function isTrackUnlocked(track) {
+      return !track.pin || store.teacherMode || store.unlockedTracks.includes(track.id);
+    }
+
+    // =========================================================================
+    // 5. QUIZ & HOMEWORK GENERATORS
+    // =========================================================================
+    function initClassQuiz(lesson) {
+      const pool = [...lesson.items];
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      const others = pool.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 2);
+      ui.quizTarget = target;
+      ui.quizOptions = [target, ...others].sort(() => Math.random() - 0.5);
+      ui.quizAnswered = false;
+      ui.quizFeedback = "";
+    }
+
+    function initWeek2Homework(lesson) {
+      const items = [...lesson.items];
+      const qs = [];
+      // 1) 5 Listening questions (all 5 lesson words)
+      items.forEach(target => {
+        const opts = [target, ...items.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 2)].sort(() => Math.random() - 0.5);
+        qs.push({ type: "listen", badge: "استماع 👂", prompt: "اسمع الكلمة واختر الصورة الصحيحة:", speak: target.titleEn, targetId: target.id, options: opts });
+      });
+      // 2) 4 Reading / Meaning questions
+      items.slice(0, 4).forEach(target => {
+        const opts = [target, ...items.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 2)].sort(() => Math.random() - 0.5);
+        qs.push({ type: "meaning", badge: "قراءة ومعنى 📖", prompt: `أي كلمة إنجليزية تعني «${target.ar}»؟`, speak: target.titleEn, targetId: target.id, options: opts });
+      });
+      // 3) 4 Word Writing questions (student writes the English word and app verifies)
+      items.slice(0, 4).forEach(target => {
+        qs.push({
+          type: "write_word",
+          badge: "كتابة كلمة ✍️",
+          prompt: `اكتب كلمة «${target.ar}» بالإنجليزية:`,
+          emoji: target.emoji,
+          speak: target.titleEn,
+          expected: target.titleEn,
+          hintAr: `تبدأ بحرف ${target.titleEn.charAt(0)} (${target.titleEn.length} حروف)`
+        });
+      });
+      // 4) 1 Daily Word Writing question
+      qs.push({
+        type: "write_word",
+        badge: "كتابة كلمة اليوم ✍️",
+        prompt: `اكتب كلمة اليوم التي تعني «${lesson.dailyWord.ar}»:`,
+        emoji: lesson.dailyWord.emoji,
+        speak: lesson.dailyWord.en,
+        expected: lesson.dailyWord.en,
+        hintAr: `تنطق: (${lesson.dailyWord.pron})`
+      });
+      // 5) 1 Daily Sentence Writing question
+      qs.push({
+        type: "write_sentence",
+        badge: "كتابة جملة الدرس 🏆",
+        prompt: `اكتب جملة اليوم التي تعني «${lesson.dailySentence.ar}»:`,
+        emoji: lesson.dailySentence.emoji,
+        speak: lesson.dailySentence.en,
+        expected: lesson.dailySentence.en,
+        hintAr: `الجملة هي: ${lesson.dailySentence.en}`
+      });
+      ui.hwQuestions = qs; // Total = 15 varied questions
+      ui.hwQIndex = 0;
+      ui.hwScore = 0;
+      ui.hwAnswered = false;
+      ui.hwFeedback = "";
+        ui.hwTypedText = "";
+      ui.hwTypedText = "";
+    }
+
+    function initReviewQuestion(track) {
+      const all = track.lessons.flatMap(l => l.items);
+      const target = all[Math.floor(Math.random() * all.length)];
+      const others = all.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 2);
+      ui.revTarget = target;
+      ui.revOptions = [target, ...others].sort(() => Math.random() - 0.5);
+      ui.revAnswered = false;
+      ui.revFeedback = "";
+    }
+
+    // =========================================================================
+    // 6. DIALOGS (Student Name, PIN, Teacher Mode, Screenshot Certificate)
+    // =========================================================================
+    function openDialog(html) {
+      document.getElementById("dialogContent").innerHTML = html;
+      document.getElementById("dialogOverlay").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeDialog() {
+      document.getElementById("dialogOverlay").classList.add("hidden");
+    }
+
+    function openStudentNameDialog() {
+      openDialog(`
+        <div class="text-center space-y-4">
+          <div class="text-5xl">🎒</div>
+          <h3 class="text-xl font-black text-slate-900">ما اسم البطل / البطلة؟</h3>
+          <p class="text-sm text-slate-500">سيظهر الاسم على شهادة الإنجاز لإرسالها للمعلمة</p>
+          <input id="nameModalInput" type="text" value="${store.studentName}" placeholder="اكتب اسم الطالب هنا..."
+                 class="w-full px-4 py-3 rounded-2xl border-2 border-sky-200 focus:border-sky-500 focus:outline-none text-center text-lg font-extrabold" />
+          <div class="flex gap-2 pt-2">
+            <button type="button" onclick="saveStudentName()" class="flex-1 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black shadow transition">حفظ الاسم</button>
+            <button type="button" onclick="closeDialog()" class="px-5 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">إلغاء</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveStudentName() {
+      const val = document.getElementById("nameModalInput")?.value.trim() || "";
+      store.studentName = val;
+      saveState();
+      closeDialog();
+      window.addEventListener("resize", () => {
+      if (ui.view === "lesson" && ui.lessonTab === "homework") {
+        const track = getTrack(ui.trackId);
+        const lesson = getLesson(track, ui.lessonId);
+        if (track?.isLetterTrack && lesson) {
+          const curItem = lesson.items[ui.hwLetterIdx % lesson.items.length];
+          drawHwGuideLetter(curItem.titleEn.charAt(0));
+        }
+      }
+    });
+
+    render();
+      if (val) showToast(`أهلاً بك يا ${val}! 🌟`);
+    }
+
+    function openPinDialog(track) {
+      openDialog(`
+        <div class="text-center space-y-4">
+          <div class="text-5xl">🔒</div>
+          <h3 class="text-xl font-black text-slate-900">فتح ${track.titleAr}</h3>
+          <p class="text-sm text-slate-500">أدخل الرمز السري الذي أعطتك إياه المعلمة:</p>
+          <input id="pinInput" type="password" inputmode="numeric" placeholder="****"
+                 class="w-full px-4 py-3 rounded-2xl border-2 border-amber-200 focus:border-amber-500 focus:outline-none text-center text-2xl font-black tracking-widest en-font" />
+          <p id="pinError" class="hidden text-xs font-bold text-rose-600">الرمز غير صحيح، تأكد من المعلمة</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="submitTrackPin('${track.id}')" class="flex-1 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black shadow">فتح المسار</button>
+            <button type="button" onclick="closeDialog()" class="px-5 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">إلغاء</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitTrackPin(trackId) {
+      const track = getTrack(trackId);
+      const val = document.getElementById("pinInput")?.value.trim();
+      if (val === track.pin || val === TEACHER_PIN) {
+        if (!store.unlockedTracks.includes(trackId)) store.unlockedTracks.push(trackId);
+        saveState();
+        closeDialog();
+        sfxCorrect();
+        ui.view = "track";
+        ui.trackId = trackId;
+        render();
+      } else {
+        document.getElementById("pinError")?.classList.remove("hidden");
+        sfxTryAgain();
+      }
+    }
+
+    function openTeacherDialog() {
+      if (store.teacherMode) {
+        openDialog(`
+          <div class="text-center space-y-4">
+            <div class="text-5xl">👩‍🏫</div>
+            <h3 class="text-xl font-black text-slate-900">وضع المعلمة مفعّل</h3>
+            <p class="text-sm text-slate-600">جميع المسارات مفتوحة حالياً للشرح.</p>
+            <div class="flex gap-2">
+              <button type="button" onclick="toggleTeacherOff()" class="flex-1 py-3 rounded-2xl bg-rose-500 text-white font-black">إيقاف وضع المعلمة</button>
+              <button type="button" onclick="closeDialog()" class="px-5 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">إغلاق</button>
+            </div>
+          </div>
+        `);
+        return;
+      }
+      openDialog(`
+        <div class="text-center space-y-4">
+          <div class="text-5xl">👩‍🏫</div>
+          <h3 class="text-xl font-black text-slate-900">دخول وضع المعلمة</h3>
+          <input id="teacherPinInput" type="password" inputmode="numeric" placeholder="****"
+                 class="w-full px-4 py-3 rounded-2xl border-2 border-emerald-200 focus:border-emerald-500 focus:outline-none text-center text-2xl font-black tracking-widest en-font" />
+          <p id="tPinErr" class="hidden text-xs font-bold text-rose-600">الرمز غير صحيح</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="submitTeacherPin()" class="flex-1 py-3 rounded-2xl bg-emerald-500 text-white font-black">تفعيل</button>
+            <button type="button" onclick="closeDialog()" class="px-5 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">إلغاء</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitTeacherPin() {
+      const val = document.getElementById("teacherPinInput")?.value.trim();
+      if (val === TEACHER_PIN) {
+        store.teacherMode = true;
+        saveState();
+        closeDialog();
+        sfxCorrect();
+        render();
+        showToast("تم تفعيل وضع المعلمة");
+      } else {
+        document.getElementById("tPinErr")?.classList.remove("hidden");
+      }
+    }
+
+    function toggleTeacherOff() {
+      store.teacherMode = false;
+      saveState();
+      closeDialog();
+      render();
+    }
+
+    // Smart Screenshot Certificate Modal for WhatsApp Sharing
+    function showCertificate(taskTitle, scoreText, extraNote) {
+      sfxFanfare();
+      const student = store.studentName || "طالب ملاك كلاس";
+      const today = new Date().toLocaleDateString("ar-SA", { year: "numeric", month: "long", day: "numeric" });
+      window._lastReportText = `🏆 شهادة إنجاز — ملاك كلاس\n👦 الاسم: ${student}\n📚 المهمة: ${taskTitle}\n⭐ النتيجة: ${scoreText}\n📅 التاريخ: ${today}`;
+
+      openDialog(`
+        <div class="text-center space-y-4">
+          <div class="rounded-3xl bg-gradient-to-br from-amber-50 via-white to-sky-50 border-4 border-amber-400 p-5 space-y-3 shadow-inner">
+            <div class="flex items-center justify-center gap-2 text-amber-600 font-black text-sm">
+              <span>🌈 ملاك كلاس</span>
+              <span>•</span>
+              <span>شهادة إنجاز</span>
+            </div>
+            <div class="text-6xl">🏆</div>
+            <div class="space-y-1">
+              <p class="text-xs font-bold text-slate-500">أحسنت يا بطل!</p>
+              <h3 class="text-2xl font-black text-slate-900">${student}</h3>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-amber-200 space-y-1">
+              <div class="text-sm font-extrabold text-sky-800">${taskTitle}</div>
+              <div class="text-xl font-black text-emerald-600">${scoreText}</div>
+              ${extraNote ? `<div class="text-xs font-bold text-slate-500">${extraNote}</div>` : ""}
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 pt-1">
+              <span>⭐ إجمالي النجوم: ${store.stars}</span>
+              <span>📅 ${today}</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3 text-xs sm:text-sm font-extrabold text-sky-900">
+            📸 خذ لقطة شاشة لهذه البطاقة وأرسلها للمعلمة في قروب الواتساب!
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="copyReportText()" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow transition">
+              نسخ التقرير نصياً 📋
+            </button>
+            <button type="button" onclick="closeDialog()" class="px-5 py-3 rounded-2xl bg-slate-900 text-white font-black text-sm">
+              تم
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function copyReportText() {
+      const txt = window._lastReportText || "";
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("تم نسخ التقرير! جاهز للصق في الواتساب")).catch(() => fallbackCopy(txt));
+      } else {
+        fallbackCopy(txt);
+      }
+    }
+
+    function fallbackCopy(txt) {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("تم نسخ التقرير!"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 7. FLASHCARD MODAL LOGIC
+    // =========================================================================
+    function openFlashcard(index) {
+      const track = getTrack(ui.trackId);
+      const lesson = getLesson(track, ui.lessonId);
+      if (!lesson) return;
+      ui.fcIndex = index;
+      renderFlashcard();
+      document.getElementById("flashcardModal").classList.remove("hidden");
+      const item = lesson.items[index];
+      speakText(item.subEn || item.titleEn);
+    }
+
+    function renderFlashcard() {
+      const track = getTrack(ui.trackId);
+      const lesson = getLesson(track, ui.lessonId);
+      const item = lesson.items[ui.fcIndex];
+      const pal = CARD_PALETTES[ui.fcIndex % CARD_PALETTES.length];
+
+      document.getElementById("fcCounter").textContent = `بطاقة ${ui.fcIndex + 1} من ${lesson.items.length}`;
+      document.getElementById("fcImageWrap").innerHTML = renderArt(item.emoji, "w-24 h-24", "text-6xl");
+      document.getElementById("fcTitleEn").textContent = item.titleEn;
+      document.getElementById("fcSubEn").textContent = item.subEn || "";
+      document.getElementById("fcSubEn").style.display = item.subEn ? "block" : "none";
+      document.getElementById("fcMeaningAr").textContent = `${item.ar} (${item.pron})`;
+
+      const btnArea = document.getElementById("fcButtonsArea");
+      if (item.phSym) {
+        const letterChar = item.titleEn.charAt(0);
+        btnArea.innerHTML = `
+          <button type="button" onclick="speakText('${letterChar}')" class="w-full py-3.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-black text-base flex items-center justify-center gap-2 shadow transition">
+            <span>🔊</span>
+            <span>١. اسم الحرف (${letterChar})</span>
+          </button>
+          <button type="button" onclick="speakText('${item.phTts}')" class="w-full py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-black text-base flex items-center justify-center gap-2 shadow transition">
+            <span>🔊</span>
+            <span>٢. صوت الحرف (${item.phAr}) <span class="en-font">${item.phSym}</span></span>
+          </button>
+          <button type="button" onclick="speakText('${item.subEn}')" class="w-full py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-base flex items-center justify-center gap-2 shadow transition">
+            <span>🔊</span>
+            <span>٣. الكلمة (${item.subEn})</span>
+          </button>
+        `;
+      } else {
+        btnArea.innerHTML = `
+          <button type="button" onclick="speakText('${item.titleEn}')" class="w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-lg flex items-center justify-center gap-2 shadow transition">
+            <span>🔊</span>
+            <span>اسمع الكلمة ورددها</span>
+          </button>
+        `;
+      }
+
+      document.getElementById("fcPrevBtn").disabled = ui.fcIndex <= 0;
+      document.getElementById("fcNextBtn").disabled = ui.fcIndex >= lesson.items.length - 1;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 8. TRACING CANVAS (WEEK 1 HOMEWORK: 20 WRITES)
+    // =========================================================================
+    let drawing = false;
+    function syncCanvasSize() {
+      const wrap = document.getElementById("hwCanvasWrap");
+      const gc = document.getElementById("hwGuideCanvas");
+      const uc = document.getElementById("hwCanvas");
+      if (!wrap || !gc || !uc) return 330;
+      const side = Math.max(240, Math.round(wrap.getBoundingClientRect().width));
+      if (gc.width !== side || gc.height !== side) {
+        gc.width = side;
+        gc.height = side;
+      }
+      if (uc.width !== side || uc.height !== side) {
+        uc.width = side;
+        uc.height = side;
+      }
+      return side;
+    }
+
+    function setupHwCanvas() {
+      const canvas = document.getElementById("hwCanvas");
+      if (!canvas) return;
+      syncCanvasSize();
+      const ctx = canvas.getContext("2d");
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (cx - rect.left) * (canvas.width / rect.width),
+          y: (cy - rect.top) * (canvas.height / rect.height)
+        };
+      }
+
+      function start(e) {
+        e.preventDefault();
+        drawing = true;
+        ui.hwHasDrawn = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      }
+
+      function move(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        // Finger-friendly bold stroke proportional to the square pad
+        ctx.lineWidth = Math.max(12, Math.round(canvas.width * 0.045));
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = ui.hwPenColor;
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+
+      function end() { drawing = false; }
+
+      canvas.onmousedown = start;
+      canvas.onmousemove = move;
+      window.onmouseup = end;
+      canvas.ontouchstart = start;
+      canvas.ontouchmove = move;
+      window.ontouchend = end;
+    }
+
+    function drawHwGuideLetter(letterChar) {
+      const side = syncCanvasSize();
+      const gc = document.getElementById("hwGuideCanvas");
+      if (!gc) return;
+      const ctx = gc.getContext("2d");
+      const fontSize = Math.round(side * 0.68);
+      ctx.clearRect(0, 0, side, side);
+      ctx.font = `700 ${fontSize}px Fredoka, 'Comic Sans MS', sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.28)";
+      ctx.fillText(letterChar, side / 2, side / 2 + Math.round(side * 0.03));
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.45)";
+      ctx.strokeText(letterChar, side / 2, side / 2 + Math.round(side * 0.03));
+      ctx.setLineDash([]);
+    }
+
+    function relockTrack(trackId) {
+      store.unlockedTracks = store.unlockedTracks.filter(id => id !== trackId);
+      if (store.teacherMode) {
+        store.teacherMode = false;
+      }
+      saveState();
+      sfxPop();
+      showToast("تم إغلاق القسم بالقفل من جديد 🔒");
+      render();
+    }
+
+    function normalizeEnglish(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+    }
+
+    function checkWeek2WriteHw() {
+      const q = ui.hwQuestions[ui.hwQIndex];
+      const inp = document.getElementById("hwWriteInput");
+      const val = inp ? inp.value : "";
+      ui.hwTypedText = val;
+      if (!val.trim()) {
+        showToast("اكتب الإجابة بالإنجليزية أولاً ✍️");
+        sfxTryAgain();
+        return;
+      }
+      const userNorm = normalizeEnglish(val);
+      const expectedNorm = normalizeEnglish(q.expected);
+
+      if (userNorm === expectedNorm) {
+        ui.hwAnswered = true;
+        ui.hwScore += 1;
+        addStars(1);
+        sfxCorrect();
+        ui.hwFeedback = `ممتاز! كتابة صحيحة 100%: ${q.expected} ⭐`;
+        render();
+      } else {
+        sfxTryAgain();
+        ui.hwFeedback = `ليست دقيقة بعد — تأكد من الحروف وحاول مرة أخرى! (تلميح: ${q.hintAr})`;
+        render();
+      }
+    }
+
+    function revealWeek2WriteAnswer() {
+      const q = ui.hwQuestions[ui.hwQIndex];
+      ui.hwAnswered = true;
+      ui.hwFeedback = `الإجابة الصحيحة هي: ${q.expected} — احفظها جيداً!`;
+      speakText(q.expected);
+      render();
+    }
+
+    function clearHwCanvas() {
+      const canvas = document.getElementById("hwCanvas");
+      if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      ui.hwHasDrawn = false;
+      ui.hwTraceMsg = "";
+    }
+
+    function evaluateLetterMatch(userCanvas, letterChar) {
+      const w = userCanvas.width;
+      const h = userCanvas.height;
+      const fontSize = Math.round(w * 0.68);
+      const yOffset = Math.round(h * 0.03);
+
+      const coreC = document.createElement("canvas");
+      coreC.width = w; coreC.height = h;
+      const coreCtx = coreC.getContext("2d");
+      coreCtx.font = `700 ${fontSize}px Fredoka, 'Comic Sans MS', sans-serif`;
+      coreCtx.textAlign = "center";
+      coreCtx.textBaseline = "middle";
+      coreCtx.fillStyle = "#000";
+      coreCtx.fillText(letterChar, w / 2, h / 2 + yOffset);
+
+      const zoneC = document.createElement("canvas");
+      zoneC.width = w; zoneC.height = h;
+      const zoneCtx = zoneC.getContext("2d");
+      zoneCtx.font = `700 ${fontSize}px Fredoka, 'Comic Sans MS', sans-serif`;
+      zoneCtx.textAlign = "center";
+      zoneCtx.textBaseline = "middle";
+      zoneCtx.lineJoin = "round";
+      zoneCtx.lineCap = "round";
+      zoneCtx.lineWidth = Math.round(w * 0.13);
+      zoneCtx.strokeStyle = "#000";
+      zoneCtx.strokeText(letterChar, w / 2, h / 2 + yOffset);
+      zoneCtx.fillStyle = "#000";
+      zoneCtx.fillText(letterChar, w / 2, h / 2 + yOffset);
+
+      const userData = userCanvas.getContext("2d").getImageData(0, 0, w, h).data;
+      const coreData = coreCtx.getImageData(0, 0, w, h).data;
+      const zoneData = zoneCtx.getImageData(0, 0, w, h).data;
+
+      const step = 3;
+      const userPts = [];
+      let userInsideZone = 0;
+      let totalUserPts = 0;
+
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const idx = (y * w + x) * 4 + 3;
+          if (userData[idx] > 40) {
+            totalUserPts++;
+            userPts.push(x, y);
+            if (zoneData[idx] > 40) userInsideZone++;
+          }
+        }
+      }
+
+      if (totalUserPts < 20) return 0;
+
+      let totalCorePts = 0;
+      let coveredCorePts = 0;
+      const radiusSq = 24 * 24;
+
+      for (let y = 0; y < h; y += step * 2) {
+        for (let x = 0; x < w; x += step * 2) {
+          const idx = (y * w + x) * 4 + 3;
+          if (coreData[idx] > 40) {
+            totalCorePts++;
+            for (let k = 0; k < userPts.length; k += 2) {
+              const dx = userPts[k] - x;
+              const dy = userPts[k + 1] - y;
+              if (dx * dx + dy * dy <= radiusSq) {
+                coveredCorePts++;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      if (totalCorePts === 0) return 0;
+      const coverage = coveredCorePts / totalCorePts;
+      const precision = userInsideZone / totalUserPts;
+      return Math.round((coverage * 0.6 + precision * 0.4) * 100);
+    }
+
+    function submitOneTrace() {
+      const canvas = document.getElementById("hwCanvas");
+      if (!ui.hwHasDrawn || !canvas) {
+        showToast("اكتب الحرف بإصبعك فوق الشكل أولاً ✏️");
+        sfxTryAgain();
+        return;
+      }
+      const track = getTrack(ui.trackId);
+      const lesson = getLesson(track, ui.lessonId);
+      const curItem = lesson.items[ui.hwLetterIdx % lesson.items.length];
+      const letterChar = curItem.titleEn.charAt(0);
+
+      const score = evaluateLetterMatch(canvas, letterChar);
+
+      if (score >= 80) {
+        ui.hwTotalWrites += 1;
+        ui.hwHasDrawn = false;
+      ui.hwTraceMsg = "";
+        ui.hwTraceOk = true;
+        ui.hwTraceMsg = `ممتاز! التطابق ${score}% — تم احتساب ${ui.hwTotalWrites} من ${ui.hwTargetWrites} ⭐`;
+        sfxCorrect();
+        addStars(1);
+
+        if (ui.hwTotalWrites >= ui.hwTargetWrites) {
+          if (!store.completedHomework.includes(lesson.id)) {
+            store.completedHomework.push(lesson.id);
+            saveState();
+          }
+          render();
+          showCertificate(
+            `واجب كتابة الحروف — ${lesson.titleAr}`,
+            `أنجز ${ui.hwTargetWrites} / ${ui.hwTargetWrites} كتابة متقنة ⭐`,
+            "تطابق عالٍ وإتقان ممتاز في كتابة الحروف!"
+          );
+        } else {
+          ui.hwLetterIdx = Math.floor(ui.hwTotalWrites / 2) % lesson.items.length;
+          render();
+          const nextItem = lesson.items[ui.hwLetterIdx];
+          speakText(nextItem.titleEn.charAt(0));
+        }
+      } else {
+        ui.hwHasDrawn = false;
+      ui.hwTraceMsg = "";
+        ui.hwTraceOk = false;
+        ui.hwTraceMsg = `حاول مرة أخرى! التطابق ${score}% (المطلوب 80% فأعلى) — امشِ فوق الحرف بدقة ✏️`;
+        sfxTryAgain();
+        clearHwCanvas();
+        render();
+      }
+    }
+
+    // =========================================================================
+    // 9. MAIN RENDERER
+    // =========================================================================
+    function render() {
+      document.getElementById("starsCounter").textContent = store.stars;
+      document.getElementById("teacherDot").classList.toggle("hidden", !store.teacherMode);
+      document.getElementById("studentNameLabel").textContent = store.studentName ? `الطالب: ${store.studentName}` : "اضغط لكتابة اسم الطالب";
+      document.getElementById("backBtn").classList.toggle("hidden", ui.view === "home");
+
+      const root = document.getElementById("appRoot");
+
+      if (ui.view === "home") {
+        document.getElementById("headerTitle").textContent = "ملاك كلاس";
+        root.innerHTML = `
+          <div class="space-y-5">
+            <!-- Hero Banner -->
+            <div class="rounded-[28px] bg-gradient-to-l from-sky-400 via-blue-500 to-indigo-500 text-white p-6 shadow-lg flex items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <h2 class="text-2xl sm:text-3xl font-black">أهلاً يا ${store.studentName || "بطل"}! 🎉</h2>
+                <p class="text-sm sm:text-base font-bold text-white/90">هيا نتعلم الإنجليزية بالصوت واللعب ونجمع النجوم ⭐</p>
+                ${!store.studentName ? `
+                  <button type="button" onclick="openStudentNameDialog()" class="mt-2 px-4 py-2 rounded-2xl bg-white text-indigo-700 font-black text-xs sm:text-sm shadow hover:bg-amber-50 transition">
+                    ✍️ اكتب اسمك لتظهر على الشهادة
+                  </button>
+                ` : ""}
+              </div>
+              <div class="shrink-0">${renderArt("🦁", "w-20 h-20 sm:w-24 sm:h-24", "text-6xl")}</div>
+            </div>
+
+            <!-- Tracks Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${TRACKS.map(track => {
+                const unlocked = isTrackUnlocked(track);
+                const doneCount = track.lessons.filter(l => store.completedLessons.includes(l.id)).length;
+                return `
+                  <div onclick="openTrack('${track.id}')" class="pop-card cursor-pointer rounded-[28px] p-6 text-white shadow-lg bg-gradient-to-l ${unlocked ? track.gradient : 'from-slate-400 to-slate-500'} relative overflow-hidden">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="w-16 h-16 rounded-2xl bg-white/25 flex items-center justify-center shrink-0">
+                        ${renderArt(track.emoji, "w-12 h-12", "text-4xl")}
+                      </div>
+                      ${unlocked && track.pin ? `
+                        <button type="button" onclick="event.stopPropagation(); relockTrack('${track.id}')" title="إغلاق القسم بالقفل من جديد"
+                                class="px-3 py-1.5 rounded-2xl bg-white/25 hover:bg-white/40 text-white text-xs font-black flex items-center gap-1.5 transition">
+                          <i data-lucide="lock" class="w-4 h-4"></i>
+                          <span>قفل</span>
+                        </button>
+                      ` : `
+                        <div class="w-10 h-10 rounded-full bg-white/25 flex items-center justify-center">
+                          <i data-lucide="${unlocked ? 'lock-open' : 'lock'}" class="w-5 h-5 text-white"></i>
+                        </div>
+                      `}
+                    </div>
+                    <h3 class="text-xl font-black mt-4">${track.titleAr}</h3>
+                    <p class="text-xs sm:text-sm font-medium text-white/90 mt-1">${track.descAr}</p>
+                    <div class="mt-4 flex items-center justify-between text-xs font-extrabold">
+                      <span class="px-3 py-1 rounded-xl bg-white/25">${track.lessons.length} دروس + واجب بيتي</span>
+                      <span>أُنجز ${doneCount}/${track.lessons.length} ✅</span>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      if (ui.view === "track") {
+        const track = getTrack(ui.trackId);
+        document.getElementById("headerTitle").textContent = track.titleAr;
+        root.innerHTML = `
+          <div class="space-y-4">
+            ${track.lessons.map((lesson, idx) => {
+              const pal = CARD_PALETTES[idx % CARD_PALETTES.length];
+              const doneQuiz = store.completedLessons.includes(lesson.id);
+              const doneHw = store.completedHomework.includes(lesson.id);
+              return `
+                <div onclick="openLesson('${lesson.id}')" class="pop-card cursor-pointer bg-white rounded-3xl p-5 border-2 ${doneQuiz ? 'border-emerald-400' : pal.border} shadow-sm flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full ${doneQuiz ? 'bg-emerald-100 text-emerald-700' : pal.bg + ' ' + pal.accent} flex items-center justify-center font-black text-xl shrink-0">
+                      ${doneQuiz ? '✅' : idx + 1}
+                    </div>
+                    <div>
+                      <h3 class="text-base sm:text-lg font-black text-slate-900">${lesson.titleAr}</h3>
+                      <p class="text-xs sm:text-sm text-slate-500 font-medium">${lesson.subtitleAr}</p>
+                      <div class="flex flex-wrap gap-2 mt-1.5">
+                        <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${doneQuiz ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                          ${doneQuiz ? 'اختبار الصف ✅' : 'اختبار الصف'}
+                        </span>
+                        <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${doneHw ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}">
+                          ${doneHw ? 'واجب البيت ✅' : 'واجب البيت ✍️'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" class="px-4 py-2.5 rounded-2xl bg-gradient-to-l ${track.gradient} text-white font-black text-sm shadow shrink-0">
+                    ابدأ 🚀
+                  </button>
+                </div>
+              `;
+            }).join("")}
+
+            <!-- Track Review Challenge -->
+            <div onclick="startReviewChallenge()" class="pop-card cursor-pointer rounded-3xl bg-gradient-to-l from-amber-500 to-orange-600 text-white p-5 shadow-lg flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span class="text-4xl">🏆</span>
+                <div>
+                  <h3 class="text-lg font-black">تحدي مراجعة ${track.titleAr}</h3>
+                  <p class="text-xs sm:text-sm text-white/90 font-medium">٥ أسئلة تخلط كل دروس الأسبوع مع شهادة إنجاز!</p>
+                </div>
+              </div>
+              <span class="px-4 py-2 rounded-2xl bg-white text-orange-700 font-black text-sm shrink-0">العب</span>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      if (ui.view === "lesson") {
+        const track = getTrack(ui.trackId);
+        const lesson = getLesson(track, ui.lessonId);
+        document.getElementById("headerTitle").textContent = lesson.titleAr;
+
+        root.innerHTML = `
+          <div class="space-y-5">
+            <!-- 3 Clear Lesson Mode Tabs -->
+            <div class="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
+              <button type="button" onclick="switchLessonTab('learn')" class="py-2.5 rounded-xl font-black text-xs sm:text-sm transition ${ui.lessonTab === 'learn' ? 'bg-sky-500 text-white shadow' : 'text-slate-600 hover:bg-slate-50'}">
+                📚 الشرح
+              </button>
+              <button type="button" onclick="switchLessonTab('classQuiz')" class="py-2.5 rounded-xl font-black text-xs sm:text-sm transition ${ui.lessonTab === 'classQuiz' ? 'bg-violet-600 text-white shadow' : 'text-slate-600 hover:bg-slate-50'}">
+                🎮 اختبار الدرس
+              </button>
+              <button type="button" onclick="switchLessonTab('homework')" class="py-2.5 rounded-xl font-black text-xs sm:text-sm transition ${ui.lessonTab === 'homework' ? 'bg-orange-500 text-white shadow' : 'text-slate-600 hover:bg-slate-50'}">
+                ✍️ واجب البيت
+              </button>
+            </div>
+
+            <div id="lessonTabBody"></div>
+          </div>
+        `;
+
+        const body = document.getElementById("lessonTabBody");
+
+        if (ui.lessonTab === "learn") {
+          body.innerHTML = `
+            <div class="space-y-5">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                ${lesson.items.map((item, idx) => {
+                  const pal = CARD_PALETTES[idx % CARD_PALETTES.length];
+                  return `
+                    <div onclick="sfxPop(); openFlashcard(${idx})" class="pop-card cursor-pointer rounded-3xl border-2 ${pal.bg} ${pal.border} p-4 flex flex-col items-center text-center shadow-sm relative">
+                      <div class="w-full flex items-center justify-between mb-1">
+                        ${item.phAr ? `<span class="px-2 py-0.5 rounded-lg bg-white/90 text-[10px] font-black ${pal.accent}">صوته: ${item.phAr}</span>` : `<span></span>`}
+                        <span class="w-7 h-7 rounded-full bg-white flex items-center justify-center ${pal.accent} shadow-sm">🔊</span>
+                      </div>
+                      ${renderArt(item.emoji, "w-16 h-16 my-1", "text-5xl")}
+                      <div class="en-font text-2xl font-bold text-slate-900 mt-1">${item.titleEn}</div>
+                      ${item.subEn ? `<div class="en-font text-base font-bold ${pal.accent}">${item.subEn}</div>` : ""}
+                      <div class="text-sm font-extrabold text-slate-700 mt-0.5">${item.ar}</div>
+                      <div class="text-xs font-bold text-slate-400">(${item.pron})</div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <!-- Daily Word & Daily Sentence -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div onclick="speakText('${lesson.dailyWord.en.replace(/'/g, "\\'")}')" class="pop-card cursor-pointer rounded-3xl bg-gradient-to-l from-sky-500 to-cyan-500 text-white p-5 shadow-md space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-xl bg-white/25 text-xs font-black">كلمة اليوم 💡</span>
+                    ${renderArt(lesson.dailyWord.emoji, "w-12 h-12", "text-4xl")}
+                  </div>
+                  <div class="en-font text-3xl font-bold">${lesson.dailyWord.en}</div>
+                  <div class="text-base font-extrabold">${lesson.dailyWord.ar} (${lesson.dailyWord.pron})</div>
+                </div>
+
+                <div onclick="speakText('${lesson.dailySentence.en.replace(/'/g, "\\'")}')" class="pop-card cursor-pointer rounded-3xl bg-gradient-to-l from-emerald-500 to-teal-500 text-white p-5 shadow-md space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-xl bg-white/25 text-xs font-black">جملة البيت 🏡</span>
+                    ${renderArt(lesson.dailySentence.emoji, "w-12 h-12", "text-4xl")}
+                  </div>
+                  <div class="en-font text-2xl sm:text-3xl font-bold">${lesson.dailySentence.en}</div>
+                  <div class="text-base font-extrabold">${lesson.dailySentence.ar} (${lesson.dailySentence.pron})</div>
+                  <p class="text-xs text-white/90 font-medium pt-1">💡 ${lesson.dailySentence.tip}</p>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (ui.lessonTab === "classQuiz") {
+          if (!ui.quizTarget) initClassQuiz(lesson);
+          body.innerHTML = `
+            <div class="bg-white rounded-[28px] p-5 sm:p-6 border-2 border-violet-200 shadow-md space-y-5 text-center">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-xl bg-violet-100 text-violet-800 text-xs font-black">إجابات صحيحة: ${ui.quizCorrectCount} / 3 ⭐</span>
+                <button type="button" onclick="speakQuizNow()" class="px-5 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-black text-sm shadow">
+                  🔊 اسمع السؤال
+                </button>
+              </div>
+              <h3 class="text-lg sm:text-xl font-black text-slate-900">اسمع الصوت واختر الصورة الصحيحة!</h3>
+
+              <div class="grid grid-cols-3 gap-3">
+                ${ui.quizOptions.map((opt, idx) => {
+                  const pal = CARD_PALETTES[idx % CARD_PALETTES.length];
+                  const isRight = ui.quizAnswered && opt.id === ui.quizTarget.id;
+                  return `
+                    <button type="button" onclick="answerClassQuiz('${opt.id}')" class="pop-card rounded-3xl border-2 ${isRight ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200' : pal.bg + ' ' + pal.border} p-4 flex flex-col items-center gap-2">
+                      <span class="w-7 h-7 rounded-full ${isRight ? 'bg-emerald-500' : pal.badge} text-white font-black text-xs flex items-center justify-center en-font">${idx + 1}</span>
+                      ${renderArt(opt.emoji, "w-16 h-16 sm:w-20 sm:h-20", "text-5xl")}
+                      ${isRight ? `<div class="en-font text-base font-bold text-emerald-800">${opt.subEn || opt.titleEn}</div>` : ""}
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+
+              ${ui.quizFeedback ? `<div class="p-3 rounded-2xl bg-amber-50 text-amber-900 font-black text-sm">${ui.quizFeedback}</div>` : ""}
+
+              <button type="button" onclick="nextClassQuiz()" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-base shadow">
+                السؤال التالي 🎲
+              </button>
+            </div>
+          `;
+        } else if (ui.lessonTab === "homework") {
+          if (track.isLetterTrack) {
+            // WEEK 1 HOMEWORK: Interactive Tracing Board (20 Writes Target)
+            const curItem = lesson.items[ui.hwLetterIdx % lesson.items.length];
+            const pct = Math.min(100, Math.round((ui.hwTotalWrites / ui.hwTargetWrites) * 100));
+            body.innerHTML = `
+              <div class="bg-white rounded-[28px] p-5 sm:p-6 border-2 border-orange-200 shadow-md space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-lg font-black text-slate-900">✍️ واجب البيت: كتابة الحروف بدقة (١٥ مرة)</h3>
+                    <p class="text-xs text-slate-500 font-bold">ارسم فوق الحرف الكبير بدقة (80% فأعلى ليُحسب لك تلقائياً!)</p>
+                  </div>
+                  <span class="px-3.5 py-1.5 rounded-xl bg-orange-100 text-orange-800 font-black text-sm">
+                    ${ui.hwTotalWrites} من ${ui.hwTargetWrites} ⭐
+                  </span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-l from-orange-400 to-amber-500 transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+
+                <!-- Letter Selector Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                  ${lesson.items.map((it, idx) => `
+                    <button type="button" onclick="selectHwLetter(${idx})" class="shrink-0 px-3.5 py-1.5 rounded-xl font-black text-sm en-font transition ${idx === ui.hwLetterIdx ? 'bg-orange-500 text-white shadow' : 'bg-slate-100 text-slate-700'}">
+                      ${it.titleEn}
+                    </button>
+                  `).join("")}
+                </div>
+
+                <!-- Mobile-Friendly 1:1 Square Tracing Pad (Zero Stretching, Sized for Finger Writing) -->
+                <div id="hwCanvasWrap" class="relative w-full max-w-[330px] aspect-square mx-auto rounded-3xl border-4 border-dashed border-sky-300 bg-sky-50/50 overflow-hidden shadow-inner">
+                  <canvas id="hwGuideCanvas" width="330" height="330" class="w-full h-full absolute inset-0 pointer-events-none"></canvas>
+                  <canvas id="hwCanvas" width="330" height="330" class="w-full h-full relative z-10"></canvas>
+                </div>
+
+                ${ui.hwTraceMsg ? `
+                  <div class="p-3 rounded-2xl text-center font-black text-sm ${ui.hwTraceOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                    ${ui.hwTraceMsg}
+                  </div>
+                ` : ""}
+
+                <!-- Colors & Controls -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-2">
+                    ${["#f97316", "#0284c7", "#10b981", "#8b5cf6", "#ef4444"].map(c => `
+                      <button type="button" onclick="ui.hwPenColor='${c}'; render();" class="w-8 h-8 rounded-full border-2 ${ui.hwPenColor === c ? 'border-slate-900 scale-110' : 'border-white'} shadow" style="background:${c}"></button>
+                    `).join("")}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="clearHwCanvas()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm">
+                      مسح 🧹
+                    </button>
+                    <button type="button" onclick="submitOneTrace()" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow">
+                      تحقق من الكتابة ✅
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+            setupHwCanvas();
+            drawHwGuideLetter(curItem.titleEn.charAt(0));
+          } else {
+            // WEEK 2 HOMEWORK: 5 Varied Questions
+            if (ui.hwQuestions.length === 0) initWeek2Homework(lesson);
+            const q = ui.hwQuestions[ui.hwQIndex];
+            const pct = Math.round(((ui.hwQIndex + 1) / ui.hwQuestions.length) * 100);
+            body.innerHTML = `
+              <div class="bg-white rounded-[28px] p-5 sm:p-6 border-2 border-orange-200 shadow-md space-y-5 text-center">
+                <div class="flex items-center justify-between text-xs font-black text-orange-700">
+                  <span>${q.badge || '✍️ واجب البيت'} — سؤال ${ui.hwQIndex + 1} من ${ui.hwQuestions.length}</span>
+                  <span>الدرجة: ${ui.hwScore} ⭐</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-orange-500 transition-all" style="width:${pct}%"></div>
+                </div>
+
+                <h3 class="text-lg sm:text-xl font-black text-slate-900">${q.prompt}</h3>
+
+                ${q.type === "write_word" || q.type === "write_sentence" ? `
+                  <div class="space-y-4">
+                    <div class="flex flex-col items-center gap-2">
+                      ${renderArt(q.emoji, "w-20 h-20", "text-6xl")}
+                      <button type="button" onclick="speakText('${q.speak.replace(/'/g, "\\'")}')" class="px-5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow">
+                        🔊 اسمع النطق
+                      </button>
+                    </div>
+                    <input id="hwWriteInput" type="text" value="${ui.hwTypedText.replace(/"/g, '&quot;')}" ${ui.hwAnswered ? 'disabled' : ''}
+                           placeholder="${q.type === 'write_sentence' ? 'اكتب الجملة بالإنجليزية هنا...' : 'اكتب الكلمة بالإنجليزية هنا...'}"
+                           class="en-font w-full max-w-md mx-auto block px-4 py-3.5 rounded-2xl border-2 border-sky-300 focus:border-sky-500 focus:outline-none text-center text-xl font-bold bg-sky-50/40" />
+                    ${!ui.hwAnswered ? `
+                      <div class="flex flex-wrap justify-center gap-2">
+                        <button type="button" onclick="checkWeek2WriteHw()" class="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow">
+                          تحقق من كتابتي ✅
+                        </button>
+                        <button type="button" onclick="revealWeek2WriteAnswer()" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                          إظهار الإجابة
+                        </button>
+                      </div>
+                    ` : ""}
+                  </div>
+                ` : `
+                  ${q.type === "listen" ? `
+                    <button type="button" onclick="speakText('${q.speak.replace(/'/g, "\\'")}')" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-black text-base shadow">
+                      🔊 استمع للكلمة
+                    </button>
+                  ` : ""}
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    ${q.options.map((opt, idx) => {
+                      const pal = CARD_PALETTES[idx % CARD_PALETTES.length];
+                      const isRight = ui.hwAnswered && opt.id === q.targetId;
+                      return `
+                        <button type="button" onclick="answerWeek2Hw('${opt.id}')" class="pop-card rounded-3xl border-2 ${isRight ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200' : pal.bg + ' ' + pal.border} p-4 flex flex-col items-center gap-2">
+                          ${renderArt(opt.emoji, "w-16 h-16", "text-5xl")}
+                          ${q.type !== "listen" || isRight ? `<div class="en-font text-lg font-bold text-slate-900">${opt.titleEn}</div>` : ""}
+                        </button>
+                      `;
+                    }).join("")}
+                  </div>
+                `}
+
+                ${ui.hwFeedback ? `<div class="p-3 rounded-2xl bg-amber-50 text-amber-900 font-black text-sm">${ui.hwFeedback}</div>` : ""}
+                ${ui.hwAnswered ? `
+                  <button type="button" onclick="nextWeek2Hw()" class="w-full py-3.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-black text-base shadow">
+                    ${ui.hwQIndex + 1 < ui.hwQuestions.length ? 'السؤال التالي ⬅️' : 'إصدار شهادة الواجب 🏆'}
+                  </button>
+                ` : ""}
+              </div>
+            `;
+          }
+        }
+
+        lucide.createIcons();
+        return;
+      }
+
+      if (ui.view === "review") {
+        const track = getTrack(ui.trackId);
+        document.getElementById("headerTitle").textContent = `تحدي ${track.titleAr}`;
+        root.innerHTML = `
+          <div class="bg-white rounded-[28px] p-6 border-2 border-amber-300 shadow-lg space-y-5 text-center">
+            <div class="flex items-center justify-between text-sm font-black text-amber-700">
+              <span>🏆 سؤال ${ui.revIndex + 1} من 5</span>
+              <span>النقاط: ${ui.revScore} ⭐</span>
+            </div>
+            <h3 class="text-xl font-black text-slate-900">اسمع الكلمة واختر الصورة الصح!</h3>
+            <button type="button" onclick="speakText('${(ui.revTarget.subEn || ui.revTarget.titleEn).replace(/'/g, "\\'")}')" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-black shadow">
+              🔊 أعد الصوت
+            </button>
+            <div class="grid grid-cols-3 gap-3">
+              ${ui.revOptions.map((opt, idx) => {
+                const pal = CARD_PALETTES[idx % CARD_PALETTES.length];
+                const isRight = ui.revAnswered && opt.id === ui.revTarget.id;
+                return `
+                  <button type="button" onclick="answerReview('${opt.id}')" class="pop-card rounded-3xl border-2 ${isRight ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200' : pal.bg + ' ' + pal.border} p-4 flex flex-col items-center gap-2">
+                    <span class="w-7 h-7 rounded-full ${pal.badge} text-white font-black text-xs flex items-center justify-center en-font">${idx + 1}</span>
+                    ${renderArt(opt.emoji, "w-16 h-16 sm:w-20 sm:h-20", "text-5xl")}
+                    ${isRight ? `<div class="en-font text-sm font-bold text-emerald-800">${opt.subEn || opt.titleEn}</div>` : ""}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            ${ui.revFeedback ? `<div class="p-3 rounded-2xl bg-amber-50 text-amber-900 font-black">${ui.revFeedback}</div>` : ""}
+            ${ui.revAnswered ? `
+              <button type="button" onclick="nextReview()" class="w-full py-3.5 rounded-2xl bg-amber-500 text-white font-black text-base shadow">
+                ${ui.revIndex + 1 < 5 ? 'السؤال التالي ⬅️' : 'عرض شهادة التحدي 🏆'}
+              </button>
+            ` : ""}
+          </div>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // 10. INTERACTION HANDLERS
+    // =========================================================================
+    function openTrack(trackId) {
+      sfxPop();
+      const track = getTrack(trackId);
+      if (isTrackUnlocked(track)) {
+        ui.view = "track";
+        ui.trackId = trackId;
+        render();
+      } else {
+        openPinDialog(track);
+      }
+    }
+
+    function openLesson(lessonId) {
+      sfxPop();
+      const track = getTrack(ui.trackId);
+      const lesson = getLesson(track, lessonId);
+      ui.view = "lesson";
+      ui.lessonId = lessonId;
+      ui.lessonTab = "learn";
+      ui.quizCorrectCount = 0;
+      ui.hwLetterIdx = 0;
+      ui.hwTotalWrites = 0;
+      ui.hwHasDrawn = false;
+      ui.hwTraceMsg = "";
+      ui.hwQuestions = [];
+      initClassQuiz(lesson);
+      render();
+    }
+
+    function switchLessonTab(tab) {
+      sfxPop();
+      const track = getTrack(ui.trackId);
+      const lesson = getLesson(track, ui.lessonId);
+      ui.lessonTab = tab;
+      if (tab === "classQuiz") {
+        initClassQuiz(lesson);
+        setTimeout(() => speakQuizNow(), 200);
+      } else if (tab === "homework" && !track.isLetterTrack && ui.hwQuestions.length === 0) {
+        initWeek2Homework(lesson);
+        if (ui.hwQuestions[0]?.type === "listen") {
+          setTimeout(() => speakText(ui.hwQuestions[0].speak), 200);
+        }
+      }
+      render();
+    }
+
+    function selectHwLetter(idx) {
+      ui.hwLetterIdx = idx;
+      ui.hwHasDrawn = false;
+      ui.hwTraceMsg = "";
+      render();
+      const lesson = getLesson(getTrack(ui.trackId), ui.lessonId);
+      speakText(lesson.items[idx].titleEn.charAt(0));
+    }
+
+    function speakQuizNow() {
+      if (!ui.quizTarget) return;
+      speakText(ui.quizTarget.subEn || ui.quizTarget.titleEn);
+    }
+
+    function answerClassQuiz(optId) {
+      if (ui.quizAnswered) return;
+      const track = getTrack(ui.trackId);
+      const lesson = getLesson(track, ui.lessonId);
+      if (optId === ui.quizTarget.id) {
+        ui.quizAnswered = true;
+        ui.quizCorrectCount += 1;
+        addStars(1);
+        sfxCorrect();
+        if (ui.quizCorrectCount >= 3) {
+          if (!store.completedLessons.includes(lesson.id)) {
+            store.completedLessons.push(lesson.id);
+            saveState();
+          }
+          ui.quizFeedback = "بطل! أتممت اختبار الدرس بنجاح ✅";
+          render();
+          showCertificate(`اختبار ${lesson.titleAr}`, `أنجز 3 / 3 إجابات صحيحة ⭐`, "جاهز الآن لواجب البيت!");
+          return;
+        } else {
+          ui.quizFeedback = "أحسنت! إجابة صحيحة ⭐";
+        }
+      } else {
+        sfxTryAgain();
+        ui.quizFeedback = "قرّبت! اضغط (اسمع السؤال) وحاول مرة ثانية 👂";
+      }
+      render();
+    }
+
+    function nextClassQuiz() {
+      const lesson = getLesson(getTrack(ui.trackId), ui.lessonId);
+      initClassQuiz(lesson);
+      render();
+      setTimeout(() => speakQuizNow(), 150);
+    }
+
+    function answerWeek2Hw(optId) {
+      if (ui.hwAnswered) return;
+      const q = ui.hwQuestions[ui.hwQIndex];
+      ui.hwAnswered = true;
+      if (optId === q.targetId) {
+        ui.hwScore += 1;
+        addStars(1);
+        sfxCorrect();
+        ui.hwFeedback = "ممتاز! إجابة صحيحة ⭐";
+      } else {
+        sfxTryAgain();
+        ui.hwFeedback = "محاولة جميلة! الإجابة الصح محددة بالأخضر";
+      }
+      render();
+    }
+
+    function nextWeek2Hw() {
+      const lesson = getLesson(getTrack(ui.trackId), ui.lessonId);
+      if (ui.hwQIndex + 1 < ui.hwQuestions.length) {
+        ui.hwQIndex += 1;
+        ui.hwAnswered = false;
+        ui.hwFeedback = "";
+        ui.hwTypedText = "";
+        render();
+        const q = ui.hwQuestions[ui.hwQIndex];
+        if (q.type === "listen") setTimeout(() => speakText(q.speak), 200);
+      } else {
+        if (!store.completedHomework.includes(lesson.id)) {
+          store.completedHomework.push(lesson.id);
+          saveState();
+        }
+        showCertificate(
+          `واجب البيت — ${lesson.titleAr}`,
+          `الدرجة: ${ui.hwScore} من ${ui.hwQuestions.length} ⭐`,
+          "إنجاز رائع في الواجب المنزلي!"
+        );
+      }
+    }
+
+    function startReviewChallenge() {
+      sfxPop();
+      const track = getTrack(ui.trackId);
+      ui.view = "review";
+      ui.revIndex = 0;
+      ui.revScore = 0;
+      initReviewQuestion(track);
+      render();
+      setTimeout(() => speakText(ui.revTarget.subEn || ui.revTarget.titleEn), 250);
+    }
+
+    function answerReview(optId) {
+      if (ui.revAnswered) return;
+      ui.revAnswered = true;
+      if (optId === ui.revTarget.id) {
+        ui.revScore += 1;
+        addStars(1);
+        sfxCorrect();
+        ui.revFeedback = "رائع! إجابة صحيحة ⭐";
+      } else {
+        sfxTryAgain();
+        ui.revFeedback = "محاولة جميلة! ننتقل للسؤال التالي";
+      }
+      render();
+    }
+
+    function nextReview() {
+      const track = getTrack(ui.trackId);
+      if (ui.revIndex + 1 < 5) {
+        ui.revIndex += 1;
+        initReviewQuestion(track);
+        render();
+        setTimeout(() => speakText(ui.revTarget.subEn || ui.revTarget.titleEn), 200);
+      } else {
+        ui.view = "track";
+        render();
+        showCertificate(`تحدي مراجعة ${track.titleAr}`, `النتيجة: ${ui.revScore} من 5 🏆`, "مراجعة ممتازة!");
+      }
+    }
+
+    // Header & Modal Controls
+    document.getElementById("backBtn").addEventListener("click", () => {
+      sfxPop();
+      if (ui.view === "lesson" || ui.view === "review") ui.view = "track";
+      else ui.view = "home";
+      render();
+    });
+
+    document.getElementById("speedBtn").addEventListener("click", () => {
+      ui.slowSpeech = !ui.slowSpeech;
+      document.getElementById("speedLabel").textContent = ui.slowSpeech ? "🐢 بطيء" : "🐇 عادي";
+      showToast(ui.slowSpeech ? "تم تفعيل النطق التعليمي البطيء" : "تم تفعيل النطق العادي");
+    });
+
+    document.getElementById("studentBadgeBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openStudentNameDialog();
+    });
+
+    // Secret 2.5s long-press on Brand Logo for Teacher Mode
+    let lpTimer = null;
+    const brand = document.getElementById("brandLogo");
+    const startLP = () => { lpTimer = setTimeout(() => openTeacherDialog(), 2000); };
+    const cancelLP = () => { clearTimeout(lpTimer); };
+    brand.addEventListener("mousedown", startLP);
+    brand.addEventListener("mouseup", cancelLP);
+    brand.addEventListener("mouseleave", cancelLP);
+    brand.addEventListener("touchstart", startLP, { passive: true });
+    brand.addEventListener("touchend", cancelLP);
+
+    document.getElementById("closeFcBtn").addEventListener("click", () => {
+      document.getElementById("flashcardModal").classList.add("hidden");
+    });
+    document.getElementById("flashcardModal").addEventListener("click", (e) => {
+      if (e.target.id === "flashcardModal") document.getElementById("flashcardModal").classList.add("hidden");
+    });
+    document.getElementById("fcPrevBtn").addEventListener("click", () => {
+      if (ui.fcIndex > 0) { ui.fcIndex--; renderFlashcard(); }
+    });
+    document.getElementById("fcNextBtn").addEventListener("click", () => {
+      const lesson = getLesson(getTrack(ui.trackId), ui.lessonId);
+      if (ui.fcIndex < lesson.items.length - 1) { ui.fcIndex++; renderFlashcard(); }
+    });
+    document.getElementById("dialogOverlay").addEventListener("click", (e) => {
+      if (e.target.id === "dialogOverlay") closeDialog();
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "ملاك كلاس — تأسيس الإنجليزية للأطفال",
+  "short_name": "ملاك كلاس",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffbf2",
+  "theme_color": "#38bdf8",
+  "lang": "ar",
+  "dir": "rtl"
+}
